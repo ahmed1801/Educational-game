@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>لعبة الأسئلة التعليمية - الرابعة متوسط</title>
+  <style>
+    body {font-family: Tahoma, sans-serif; background: #f0f0f8; text-align: center; padding: 20px;}
+    .container {max-width: 800px; margin: auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.2);}
+    h1 {color: #2c3e50;}
+    select, button {padding: 10px; font-size: 16px; margin: 10px; border-radius: 8px;}
+    .question {font-size: 18px; margin: 15px 0; font-weight: bold;}
+    .option {display: block; margin: 8px; padding: 10px; border: 2px solid #ccc; border-radius: 8px; cursor: pointer;}
+    .option:hover {background: #f9f9f9;}
+    .correct {background: #d4edda; border-color: #28a745; color: #155724;}
+    .wrong {background: #f8d7da; border-color: #dc3545; color: #721c24;}
+    .result {margin-top: 20px; font-size: 20px; font-weight: bold;}
+    #progress {margin: 15px; font-size: 16px; color: #2c3e50; font-weight: bold;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>لعبة الأسئلة التعليمية - الرابعة متوسط</h1>
+
+
+
+<div id="controls">
+  <button onclick="increaseVolume()">🔊 رفع الصوت</button>
+  <button onclick="decreaseVolume()">🔉 خفض الصوت</button>
+  <button onclick="toggleMute()">🔇 كتم / تشغيل</button>
+</div>
+
+    <!-- اختيار المادة -->
+    <label for="subject">اختر المادة:</label>
+    <select id="subject">
+      <option value="">-- اختر --</option>
+      <option value="physics">العلوم الفيزيائية</option>
+      <option value="chemistry">الكيمياء</option>
+      <option value="biology">علوم الطبيعة والحياة</option>
+      <option value="mathematics">الرياضيات</option>
+      <option value="arabic">اللغة العربية</option>
+      <option value="history">التاريخ</option>
+      <option value="geography">الجغرافيا</option>
+      <option value="islamic">العلوم الإسلامية</option>
+      <option value="french">اللغة الفرنسية</option>
+      <option value="english">اللغة الإنجليزية</option>
+      <option value="civic_education">التربية المدنية</option>
+      <option value="informatics">الإعلام الآلي</option>
+    </select>
+    <button onclick="startQuiz()">ابدأ الاختبار</button>
+
+    <!-- مكان عرض الاختبار -->
+    <div id="quiz" style="display:none;">
+      <div id="progress"></div>
+      <div id="question" class="question"></div>
+      <div id="options"></div>
+      <div class="result" id="score"></div>
+      <button onclick="nextQuestion()">السؤال التالي</button>
+    </div>
+  </div>
+
+  <!-- أصوات اللعبة -->
+  <audio id="bgMusic" loop>
+    <source src="bg_music.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="correctSound">
+    <source src="correct.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="wrongSound">
+    <source src="wrong.mp3" type="audio/mpeg">
+  </audio>
+
+<script>
+const questions = {
+  physics: [
+    {q:"ما هي وحدة قياس القوة في النظام الدولي؟",options:["جول","نيوتن","واط","أمبير"],answer:1},
+    {q:"عند زيادة شدة التيار الكهربائي في مقاومة ثابتة، فإن التوتر الكهربائي:",options:["يبقى ثابتًا","ينقص","يزيد","ينعدم"],answer:2},
+    {q:"سرعة الضوء في الفراغ تساوي تقريبًا:",options:["3×10^8 م/ث","3×10^6 م/ث","3×10^5 م/ث","3×10^7 م/ث"],answer:0},
+    {q:"ما هو قانون أوم؟",options:["V=I×R","P=V/I","F=m×a","E=mc^2"],answer:0},
+    {q:"وحدة قياس المقاومة الكهربائية هي:",options:["أوم","واط","نيوتن","فولت"],answer:0},
+    {q:"التيار الكهربائي يقاس بواسطة:",options:["أمبيرمتر","فولتميتر","أوم","وات"],answer:0},
+    {q:"ماذا يمثل الرمز 'V'؟",options:["الجهد الكهربائي","المقاومة","التيار","القوة"],answer:0},
+    {q:"الطاقة الكهربائية تقاس بـ:",options:["واط","جول","أمبير","فولت"],answer:1},
+    {q:"المجال المغناطيسي ينتج عن:",options:["التيار الكهربائي","الحرارة","الضغط","الضوء"],answer:0},
+    {q:"الموجة الصوتية هي نوع من:",options:["موجات ميكانيكية","موجات كهرومغناطيسية","موجات ضوئية","موجات كهربائية"],answer:0},
+    {q:"العدسة المحدبة تستخدم:",options:["تكبير الصورة","تصغير الصورة","تشتيت الضوء","انعكاس الضوء"],answer:0},
+    {q:"الشحنة الكهربائية تقاس بوحدة:",options:["كولوم","أوم","واط","فولت"],answer:0},
+    {q:"الحرارة النوعية هي:",options:["الطاقة المطلوبة لتغيير درجة حرارة وحدة الكتلة بمقدار 1°","القدرة الكهربائية","التيار الكهربائي","الطاقة الميكانيكية"],answer:0},
+    {q:"ما نوع الموجة: الضوء؟",options:["كهرومغناطيسية","ميكانيكية","صوتية","مائية"],answer:0},
+    {q:"ماذا يسمى انتقال الحرارة بالحمل؟",options:["Convection","Conduction","Radiation","Reflection"],answer:0},
+    {q:"الضغط = القوة / المساحة هو قانون:",options:["باسكال","أوم","أرخميدس","نيوتن"],answer:0},
+    {q:"الطاقة الحركية لجسم تعتمد على:",options:["الكتلة والسرعة","الكتلة فقط","السرعة فقط","القوة"],answer:0},
+    {q:"ما هو الصدى؟",options:["انعكاس الصوت","امتصاص الصوت","انكسار الصوت","تشتت الصوت"],answer:0},
+    {q:"الطاقة الكامنة لجسم تعتمد على:",options:["الكتلة والارتفاع","الكتلة فقط","السرعة فقط","القوة"],answer:0},
+    {q:"العدسة المقعرة تستخدم:",options:["تصغير الصورة","تكبير الصورة","تشتيت الضوء","انعكاس الضوء"],answer:0}
+  ],
+  
+  chemistry: [
+    {q:"ما الرمز الكيميائي للماء؟", options:["H2O","O2","CO2","NaCl"], answer:0},
+    {q:"ما الرمز الكيميائي للصوديوم؟", options:["S","Na","K","Cl"], answer:1},
+    {q:"ما هو الرقم الذري للأكسجين؟", options:["8","6","16","12"], answer:0},
+    {q:"ما نوع الرابطة بين ذرتي الهيدروجين والأكسجين في الماء؟", options:["تساهمية","أيونية","فلزية","هيدروجينية"], answer:0},
+    {q:"أي من التالي حمض؟", options:["NaOH","HCl","NaCl","CaCO3"], answer:1},
+    {q:"أي من التالي قاعدة؟", options:["HCl","NaOH","H2O","CO2"], answer:1},
+    {q:"الجدول الدوري يحتوي على:", options:["العناصر الكيميائية","المركبات فقط","المخاليط","الذرات فقط"], answer:0},
+    {q:"ما نوع التفاعل: H2 + O2 → H2O؟", options:["تفكيكي","تركيبي","تبادل","أكسدة"], answer:1},
+    {q:"الرمز الكيميائي للحديد هو:", options:["Fe","Ir","I","F"], answer:0},
+    {q:"عدد البروتونات في ذرة الكربون هو:", options:["6","12","14","8"], answer:0},
+    {q:"ما نوع الرابطة في ملح الطعام (NaCl)؟", options:["أيونية","تساهمية","فلزية","هيدروجينية"], answer:0},
+    {q:"أي من التالي مركب عضوي؟", options:["CH4","NaCl","H2O","O2"], answer:0},
+    {q:"ما اسم المركب H2SO4؟", options:["حمض الكبريتيك","حمض النيتريك","ملح الطعام","الماء"], answer:0},
+    {q:"ما نوع التفاعل: 2KClO3 → 2KCl + 3O2؟", options:["تفكيكي","تركيبي","أكسدة","تبادل"], answer:0},
+    {q:"ما العنصر الأساسي في الفحم؟", options:["الكربون","الهيدروجين","الأكسجين","النيتروجين"], answer:0},
+    {q:"ما نوع الرابطة في جزيء الأكسجين O2؟", options:["تساهمية مزدوجة","أيونية","فلزية","هيدروجينية"], answer:0},
+    {q:"ما وحدة قياس كمية المادة؟", options:["مول","جرام","ليتر","أمبير"], answer:0},
+    {q:"الغاز الذي لا لون له ولا رائحة هو:", options:["O2","CO2","N2","He"], answer:3},
+    {q:"أي نوع التفاعل: Na + Cl2 → NaCl؟", options:["تركيبي","تفكيكي","أكسدة","إحلال"], answer:0},
+    {q:"ما الرمز الكيميائي للكبريت؟", options:["S","Si","Sb","Se"], answer:0}
+  ],
+
+  biology: [
+    {q:"ما هو العضو المسؤول عن ضخ الدم في جسم الإنسان؟", options:["الدماغ","القلب","الرئتان","الكبد"], answer:1},
+    {q:"ما هي الوحدة الأساسية لبناء الكائنات الحية؟", options:["النسيج","العضو","الخلية","الجهاز"], answer:2},
+    {q:"أي من هذه الغدد تُفرز الأنسولين؟", options:["الكبد","البنكرياس","المعدة","الكلية"], answer:1},
+    {q:"أي من التالي يعتبر من وظائف الكبد؟", options:["ضخ الدم","إنتاج الأنسولين","تنقية السموم","التنفس"], answer:2},
+    {q:"الحمض النووي DNA يوجد في:", options:["العضو","الخلية","النسيج","الجهاز"], answer:1},
+    {q:"ما هو الجهاز المسؤول عن الهضم؟", options:["الجهاز العصبي","الجهاز الهضمي","الجهاز التنفسي","الجهاز الدوري"], answer:1},
+    {q:"العين مسؤولة عن:", options:["السمع","الرؤية","اللمس","الشم"], answer:1},
+    {q:"الجهاز التنفسي يشمل:", options:["الرئتان","الكبد","القلب","الطحال"], answer:0},
+    {q:"الدماغ ينتمي إلى:", options:["الجهاز العصبي","الجهاز الهضمي","الجهاز الدوري","الجهاز التنفسي"], answer:0},
+    {q:"ما وظيفة الكلية؟", options:["ضخ الدم","تنقية الدم","الهضم","التنفس"], answer:1},
+    {q:"الطاقة في الخلية تأتي من:", options:["الدهون","العضلات","الميتوكوندريا","العظام"], answer:2},
+    {q:"الجهاز الدوري يشمل:", options:["القلب والأوعية الدموية","الكبد والكلى","الرئتين والمعدة","الدماغ والنخاع"], answer:0},
+    {q:"الهرمونات تنتجها:", options:["الغدد","العضلات","الأعصاب","العظام"], answer:0},
+    {q:"الأعضاء التناسلية مسؤولة عن:", options:["الهضم","التكاثر","التنفس","الدم"], answer:1},
+    {q:"الجهاز الهيكلي يتكون من:", options:["العظام","العضلات","الأعصاب","الأوعية"], answer:0},
+    {q:"الجلد مسؤول عن:", options:["التنفس","الحماية","الهضم","الدوران"], answer:1},
+    {q:"الدم يحتوي على:", options:["خلايا دم حمراء وبيضاء","العظام","الغدد","العضلات"], answer:0},
+    {q:"العضلات مسؤولة عن:", options:["الحركة","التنفس","الهضم","الحماية"], answer:0},
+    {q:"المناعة يحمي الجسم من:", options:["الأمراض","الضغط","الحرارة","الضوء"], answer:0},
+    {q:"العين تتكون من:", options:["القزحية والعدسة والشبكية","الدماغ","القلب","الرئتين"], answer:0}
+  ],
+  // باقي المواد يمكن إضافتها بنفس الشكل
+     mathematics: [
+  {q: "ما هو ناتج: 7 × 8 ؟", options: ["54","56","64","58"], answer: 1},
+  {q: "إذا كان س = 5، فما قيمة: 2س + 3 ؟", options: ["13","15","10","8"], answer: 0},
+  {q: "ما هو الجذر التربيعي لـ 144 ؟", options: ["10","11","12","14"], answer: 2},
+  {q: "ما هو عدد الأضلاع في الشكل الخماسي؟", options: ["4","5","6","7"], answer: 1},
+  {q: "إذا كان طول المستطيل 8 سم وعرضه 6 سم، فما مساحته؟", options: ["48","42","36","40"], answer: 0},
+  {q: "النسبة المئوية لـ 25 من 200 تساوي:", options: ["10%","12.5%","15%","20%"], answer: 1},
+  {q: "ما هو المضاعف المشترك الأصغر (م.م.أ) للعددين 6 و 8؟", options: ["12","18","24","36"], answer: 2},
+  {q: "حاصل قسمة 72 ÷ 9 يساوي:", options: ["7","8","9","6"], answer: 1},
+  {q: "إذا كانت زاويتان متكاملتان، ومقدار الأولى 65°، فمقدار الثانية هو:", options: ["25°","35°","115°","125°"], answer: 1},
+  {q: "حاصل جمع: 3/4 + 1/4 =", options: ["1/2","1","3/4","2"], answer: 1},
+  {q: "ما هو حجم مكعب طول حرفه 3 سم؟", options: ["9","18","27","36"], answer: 2},
+  {q: "إذا كان محيط مربع يساوي 20 سم، فما طول ضلعه؟", options: ["4","5","6","8"], answer: 1},
+  {q: "القيمة المطلقة للعدد -12 هي:", options: ["-12","0","12","1"], answer: 2},
+  {q: "في معادلة: 2س - 4 = 10، قيمة س تساوي:", options: ["7","8","6","5"], answer: 0},
+  {q: "العدد 0.25 يساوي الكسر:", options: ["1/2","1/4","3/4","2/5"], answer: 1},
+  {q: "حاصل ضرب: ( -3 ) × ( -5 ) =", options: ["-15","15","-8","8"], answer: 1},
+  {q: "محيط الدائرة يحسب بالعلاقة:", options: ["πنق^2","2πنق","نق/2","π×القطر"], answer: 1},
+  {q: "حاصل طرح 125 - 87 =", options: ["48","38","36","42"], answer: 1},
+  {q: "أي من الأعداد التالية عدد أولي؟", options: ["21","19","27","39"], answer: 1},
+  {q: "المتوسط الحسابي للأعداد: 4، 6، 10 هو:", options: ["6","7","8","10"], answer: 1},
+],
+arabic: [
+  {q: "إعراب كلمة (العلمُ) في جملة: العلمُ نورٌ.", options: ["مبتدأ مرفوع","خبر مرفوع","فاعل مرفوع","مفعول به"], answer: 0},
+  {q: "ما نوع الجمع في كلمة (كتب)؟", options: ["جمع مذكر سالم","جمع مؤنث سالم","جمع تكسير","اسم جمع"], answer: 2},
+  {q: "علامة نصب جمع المؤنث السالم هي:", options: ["الفتحة","الألف","الكسرة","الياء"], answer: 2},
+  {q: "المفعول به هو:", options: ["من قام بالفعل","من وقع عليه الفعل","الذي يصف الفعل","الذي يبتدأ به الكلام"], answer: 1},
+  {q: "الجملة الاسمية تتكون أساسًا من:", options: ["فعل وفاعل","مبتدأ وخبر","فعل ومفعول به","ظرف وفعل"], answer: 1},
+  {q: "إعراب كلمة (يجتهد) في جملة: الطالب يجتهد.", options: ["فعل ماضٍ","فعل مضارع","اسم","حرف"], answer: 1},
+  {q: "الميزان الصرفي لكلمة (مكتبة) هو:", options: ["فعللة","مفعلة","فاعل","فعول"], answer: 1},
+  {q: "الكلمة (لم) تعتبر:", options: ["حرف جزم","حرف نصب","حرف جر","اسم"], answer: 0},
+  {q: "الجملة الفعلية تبدأ بـ:", options: ["اسم","حرف","فعل","صفة"], answer: 2},
+  {q: "الجملة: (إن الله غفور) نوعها:", options: ["جملة فعلية","جملة اسمية مؤكدة","جملة شرطية","جملة استفهامية"], answer: 1},
+  {q: "ما هو المصدر من الفعل (كتب)؟", options: ["كاتب","مكتوب","كتابة","كتاب"], answer: 2},
+  {q: "الكلمة (الطلاب) نوعها:", options: ["اسم جمع","جمع مذكر سالم","جمع مؤنث سالم","مثنى"], answer: 1},
+  {q: "ما نوع الأسلوب في: (هل ذهبت إلى المدرسة)؟", options: ["أمر","نهي","استفهام","تمني"], answer: 2},
+  {q: "إعراب كلمة (الكتابَ) في جملة: قرأتُ الكتابَ.", options: ["فاعل","مبتدأ","مفعول به منصوب","خبر"], answer: 2},
+  {q: "الكلمة (من) في جملة: من في البيت؟ هي:", options: ["اسم استفهام","اسم موصول","حرف شرط","ظرف"], answer: 0},
+  {q: "الكلمة (أكبر) تعتبر:", options: ["اسم تفضيل","صفة مشبهة","فعل ماض","اسم جمع"], answer: 0},
+  {q: "الفعل (استخرج) وزنه:", options: ["استفعل","افتعل","تفاعل","انفعل"], answer: 0},
+  {q: "ما نوع الضمير في: (هو مجتهد)؟", options: ["متصل","منفصل","مستتر","مبني للمجهول"], answer: 1},
+  {q: "الجملة (اجلسْ مكانك) أسلوب:", options: ["أمر","نهي","نداء","شرط"], answer: 0},
+  {q: "الجملة (ما أجمل السماء!) أسلوب:", options: ["استفهام","تعجب","توكيد","نداء"], answer: 1},
+],
+history: [
+  {q: "في أي سنة اندلعت الثورة الجزائرية الكبرى؟", options: ["1945","1954","1962","1956"], answer: 1},
+  {q: "من هو الزعيم الجزائري الذي ألقى بيان أول نوفمبر؟", options: ["ديدوش مراد","العربي بن مهيدي","مصطفى بن بولعيد","كريم بلقاسم"], answer: 2},
+  {q: "متى تأسست منظمة الأمم المتحدة؟", options: ["1919","1945","1939","1950"], answer: 1},
+  {q: "أين عقد مؤتمر الصومام؟", options: ["الجزائر العاصمة","الأوراس","سكيكدة","إيفري (بجاية)"], answer: 3},
+  {q: "متى انتهت الحرب العالمية الأولى؟", options: ["1914","1918","1939","1945"], answer: 1},
+  {q: "ما هي أول عاصمة للدولة العباسية؟", options: ["بغداد","الكوفة","دمشق","الري"], answer: 1},
+  {q: "متى تم احتلال الجزائر من قبل فرنسا؟", options: ["1830","1848","1914","1962"], answer: 0},
+  {q: "من هو مؤسس الدولة الأموية؟", options: ["معاوية بن أبي سفيان","يزيد بن معاوية","عبد الملك بن مروان","مروان بن الحكم"], answer: 0},
+  {q: "ما اسم أول معركة خاضها الجزائريون ضد الاستعمار الفرنسي؟", options: ["معركة المقطع","معركة الزمالة","معركة سطاوالي","معركة إيفري"], answer: 2},
+  {q: "متى اندلعت الحرب العالمية الثانية؟", options: ["1914","1939","1945","1956"], answer: 1},
+  {q: "من هو أول خليفة عباسي؟", options: ["هارون الرشيد","أبو جعفر المنصور","أبو العباس السفاح","المأمون"], answer: 2},
+  {q: "ما اسم الاتفاقية التي أنهت الحرب العالمية الأولى؟", options: ["فرساي","واشنطن","يالتا","سان ريمو"], answer: 0},
+  {q: "متى استقلت الجزائر رسميًا؟", options: ["5 جويلية 1962","1 نوفمبر 1954","20 أوت 1955","19 مارس 1962"], answer: 0},
+  {q: "أين عقد مؤتمر باندونغ سنة 1955؟", options: ["الهند","إندونيسيا","الصين","مصر"], answer: 1},
+  {q: "من هو الخليفة العباسي في زمن غزو المغول لبغداد؟", options: ["المعتصم","الواثق","المستعصم","المهدي"], answer: 2},
+  {q: "متى سقطت الأندلس؟", options: ["1492","1258","1453","1571"], answer: 0},
+  {q: "من هو أول رئيس للجزائر بعد الاستقلال؟", options: ["أحمد بن بلة","هواري بومدين","الشاذلي بن جديد","عبد العزيز بوتفليقة"], answer: 0},
+  {q: "في أي سنة تأسست جامعة الدول العربية؟", options: ["1945","1955","1962","1973"], answer: 0},
+  {q: "من هو القائد المسلم الذي هزم الروم في معركة اليرموك؟", options: ["خالد بن الوليد","سعد بن أبي وقاص","أبو عبيدة بن الجراح","عمرو بن العاص"], answer: 0},
+  {q: "ما هي النتيجة الكبرى للثورة الصناعية في أوروبا؟", options: ["تطور الزراعة","توسع الاستعمار","انهيار الدول","انحسار التجارة"], answer: 1},
+],
+
+      geography: [
+  {q: "ما هي أكبر قارة في العالم من حيث المساحة؟", options: ["إفريقيا","آسيا","أوروبا","أمريكا الجنوبية"], answer: 1},
+  {q: "ما هو أطول نهر في العالم؟", options: ["الأمازون","النيل","الدانوب","اليانغتسي"], answer: 1},
+  {q: "ما هي عاصمة كندا؟", options: ["تورونتو","أوتاوا","فانكوفر","مونتريال"], answer: 1},
+  {q: "أي من هذه الدول ليست إفريقية؟", options: ["نيجيريا","البرازيل","الجزائر","مصر"], answer: 1},
+  {q: "جبال الهمالايا تقع في قارة:", options: ["إفريقيا","آسيا","أوروبا","أمريكا الجنوبية"], answer: 1},
+  {q: "ما هي أكبر صحراء في العالم؟", options: ["صحراء الربع الخالي","صحراء جوبي","الصحراء الكبرى","صحراء أتاكاما"], answer: 2},
+  {q: "ما هي عاصمة اليابان؟", options: ["طوكيو","أوساكا","كيوتو","هيروشيما"], answer: 0},
+  {q: "نهر النيل يصب في:", options: ["المحيط الأطلسي","البحر المتوسط","البحر الأحمر","بحر العرب"], answer: 1},
+  {q: "أي المحيطات هو الأصغر مساحة؟", options: ["المحيط الهندي","المحيط المتجمد الشمالي","المحيط الأطلسي","المحيط الهادئ"], answer: 1},
+  {q: "ما هي أكبر دولة في العالم من حيث المساحة؟", options: ["الصين","روسيا","الولايات المتحدة","كندا"], answer: 1},
+  {q: "ما هي القارة التي تقع فيها الأرجنتين؟", options: ["أوروبا","أمريكا الشمالية","أمريكا الجنوبية","إفريقيا"], answer: 2},
+  {q: "ما هي الدولة العربية الأكبر مساحة؟", options: ["مصر","الجزائر","السعودية","السودان"], answer: 1},
+  {q: "مضيق جبل طارق يربط بين:", options: ["المحيط الأطلسي والبحر المتوسط","الخليج العربي وبحر العرب","المحيط الهادئ والمحيط الهندي","البحر الأحمر والمحيط الهندي"], answer: 0},
+  {q: "ما هي أعلى قمة جبلية في العالم؟", options: ["كيليمنجارو","مون بلان","إيفرست","الهيمالايا"], answer: 2},
+  {q: "ما هي عاصمة أستراليا؟", options: ["كانبيرا","سيدني","ملبورن","بريزبن"], answer: 0},
+  {q: "البحر الميت يقع بين:", options: ["فلسطين والأردن","لبنان وسوريا","العراق وإيران","مصر والسودان"], answer: 0},
+  {q: "ما هي عاصمة تركيا؟", options: ["إسطنبول","أنقرة","إزمير","بورصة"], answer: 1},
+  {q: "أكبر جزيرة في العالم هي:", options: ["غرينلاند","مدغشقر","أستراليا","بورنيو"], answer: 0},
+  {q: "أي من هذه الدول لا تطل على البحر الأبيض المتوسط؟", options: ["تونس","المغرب","الأردن","ليبيا"], answer: 2},
+  {q: "ما هو البحر الذي يفصل بين أوروبا وإفريقيا؟", options: ["البحر الأحمر","البحر الأسود","البحر المتوسط","بحر قزوين"], answer: 2},
+],
+
+  
+
+      islamic: [
+  {q: "ما هي أركان الإسلام؟", options: ["الشهادة، الصلاة، الزكاة، الصوم، الحج","الإيمان، الإحسان، الصلاة، الصوم، الزكاة","التوبة، الدعاء، الصوم، الصلاة، الحج","العدل، الإيمان، الزكاة، الصوم، الصلاة"], answer: 0},
+  {q: "كم عدد أركان الإيمان؟", options: ["خمسة","ستة","سبعة","أربعة"], answer: 1},
+  {q: "ما هو الركن الأول من أركان الإيمان؟", options: ["الإيمان بالله","الإيمان بالملائكة","الإيمان باليوم الآخر","الإيمان بالرسل"], answer: 0},
+  {q: "من هو خاتم الأنبياء والمرسلين؟", options: ["إبراهيم عليه السلام","موسى عليه السلام","محمد صلى الله عليه وسلم","عيسى عليه السلام"], answer: 2},
+  {q: "ما هي أطول سورة في القرآن الكريم؟", options: ["سورة النساء","سورة آل عمران","سورة البقرة","سورة المائدة"], answer: 2},
+  {q: "كم عدد الصلوات المفروضة في اليوم والليلة؟", options: ["ثلاث","خمس","سبع","عشر"], answer: 1},
+  {q: "ما هي أول سورة نزلت في القرآن الكريم؟", options: ["سورة المدثر","سورة الفاتحة","سورة العلق","سورة المزمل"], answer: 2},
+  {q: "ما هي السورة التي تسمى قلب القرآن؟", options: ["سورة يس","سورة الفاتحة","سورة الإخلاص","سورة البقرة"], answer: 0},
+  {q: "من هو أول الخلفاء الراشدين؟", options: ["عمر بن الخطاب","عثمان بن عفان","علي بن أبي طالب","أبو بكر الصديق"], answer: 3},
+  {q: "ما هو الركن الرابع من أركان الإسلام؟", options: ["الصلاة","الزكاة","الصوم","الحج"], answer: 2},
+  {q: "ما اسم والدة الرسول صلى الله عليه وسلم؟", options: ["أم جميل","آمنة بنت وهب","خديجة بنت خويلد","حفصة بنت عمر"], answer: 1},
+  {q: "ما هي الغزوة التي وقعت في السنة الثانية للهجرة؟", options: ["غزوة أحد","غزوة الخندق","غزوة بدر","غزوة حنين"], answer: 2},
+  {q: "في أي سنة هاجر الرسول صلى الله عليه وسلم إلى المدينة؟", options: ["السنة 13 للبعثة","السنة 10 للبعثة","السنة 15 للبعثة","السنة 8 للبعثة"], answer: 0},
+  {q: "كم مرة ورد ذكر اسم محمد في القرآن الكريم؟", options: ["3 مرات","4 مرات","5 مرات","مرتين"], answer: 1},
+  {q: "من هو أول من أسلم من الصبيان؟", options: ["علي بن أبي طالب","الحسن بن علي","عبد الله بن عباس","زيد بن حارثة"], answer: 0},
+  {q: "ما هي السورة التي تعدل ثلث القرآن؟", options: ["سورة الفاتحة","سورة الإخلاص","سورة الكوثر","سورة العصر"], answer: 1},
+  {q: "ما معنى الإحسان؟", options: ["أن تؤدي العبادات في وقتها","أن تعبد الله كأنك تراه","أن تحسن للناس فقط","أن تؤمن بالله وملائكته"], answer: 1},
+  {q: "من هو أول مؤذن في الإسلام؟", options: ["عبد الله بن مسعود","بلال بن رباح","أبو هريرة","سلمان الفارسي"], answer: 1},
+  {q: "ما هو الركن الخامس من أركان الإسلام؟", options: ["الصوم","الحج","الزكاة","الصلاة"], answer: 1},
+  {q: "ما هي دار الهجرة؟", options: ["مكة","المدينة المنورة","القدس","الطائف"], answer: 1}
+],
+
+french: [
+  {q: "Quel est le synonyme de 'content' ?", options: ["triste","heureux","fâché","fatigué"], answer: 1},
+  {q: "Comment dit-on 'كتاب' en français ?", options: ["Cahier","Livre","Stylo","Feuille"], answer: 1},
+  {q: "Quel est le pluriel de 'cheval' ?", options: ["chevals","chevaux","chevaus","chevels"], answer: 1},
+  {q: "Choisissez l’adjectif qui correspond: 'une maison ...'", options: ["joli","jolie","jolis","jolies"], answer: 1},
+  {q: "Le féminin de 'acteur' est:", options: ["actrice","acteuse","acteure","acteuse"], answer: 0},
+  {q: "Le verbe 'manger' au présent avec 'nous' est:", options: ["mangeons","mangent","mangez","manger"], answer: 0},
+  {q: "Quelle est la bonne traduction de 'je suis étudiant' ?", options: ["أنا أستاذ","أنا تلميذ","أنا سعيد","أنا مسافر"], answer: 1},
+  {q: "Le contraire de 'grand' est:", options: ["haut","petit","mince","jeune"], answer: 1},
+  {q: "Quelle est la bonne conjugaison du verbe 'avoir' avec 'ils' ?", options: ["avez","as","ont","a"], answer: 2},
+  {q: "Quel est l’adjectif possessif pour 'nous' ?", options: ["mon","ton","son","notre"], answer: 3},
+  {q: "Le féminin de 'lion' est:", options: ["lionne","lione","lionette","lionneuse"], answer: 0},
+  {q: "Quel est le passé composé de 'je vais' ?", options: ["je suis allé","j'ai allé","je vais allé","je suis aller"], answer: 0},
+  {q: "Quelle est la bonne phrase ?", options: ["Il est une fille","Elle est un garçon","Il est un garçon","Elle est un homme"], answer: 2},
+  {q: "Le pluriel de 'animal' est:", options: ["animales","animalx","animaux","animos"], answer: 2},
+  {q: "Comment dit-on 'السماء' en français ?", options: ["terre","ciel","mer","montagne"], answer: 1},
+  {q: "Quelle est la bonne conjugaison du verbe 'être' avec 'nous' ?", options: ["sommes","êtes","sont","es"], answer: 0},
+  {q: "Le contraire de 'jour' est:", options: ["soir","nuit","matin","heure"], answer: 1},
+  {q: "Complétez: 'J’... un stylo.'", options: ["a","ai","as","avons"], answer: 1},
+  {q: "Le féminin de 'professeur' est:", options: ["professeure","professrice","professeur","professeuse"], answer: 0},
+  {q: "Quel est le synonyme de 'rapide' ?", options: ["vite","lent","triste","froid"], answer: 0},
+],
+
+english: [
+  {q: "Choose the correct form: She ___ to school every day.", options: ["go","goes","going","gone"], answer: 1},
+  {q: "What is the past tense of 'eat'?", options: ["ate","eaten","eats","eating"], answer: 0},
+  {q: "The opposite of 'big' is:", options: ["large","huge","small","tall"], answer: 2},
+  {q: "How do you say 'قلم' in English?", options: ["Book","Pencil","Pen","Paper"], answer: 2},
+  {q: "Choose the correct word: He is ___ honest man.", options: ["a","an","the","one"], answer: 1},
+  {q: "What is the plural of 'child'?", options: ["childs","childes","children","childrens"], answer: 2},
+  {q: "The opposite of 'day' is:", options: ["morning","night","evening","week"], answer: 1},
+  {q: "Complete: I ___ football every Friday.", options: ["plays","play","played","playing"], answer: 1},
+  {q: "Translate: 'أنا تلميذ' into English.", options: ["I am a teacher","I am a student","I am a boy","I am a friend"], answer: 1},
+  {q: "What is the past tense of 'go'?", options: ["goes","gone","went","going"], answer: 2},
+  {q: "Choose the correct form: They ___ happy yesterday.", options: ["is","are","were","was"], answer: 2},
+  {q: "How do you say 'سيارة' in English?", options: ["Car","Bus","Bike","Truck"], answer: 0},
+  {q: "The opposite of 'hot' is:", options: ["warm","cold","cool","nice"], answer: 1},
+  {q: "Choose the correct question: ___ your name?", options: ["How is","Who is","What is","Where is"], answer: 2},
+  {q: "What is the plural of 'man'?", options: ["mans","men","manes","mens"], answer: 1},
+  {q: "Fill in: We ___ English at school.", options: ["study","studies","studied","studying"], answer: 0},
+  {q: "Translate: 'أخت' into English.", options: ["Brother","Sister","Mother","Daughter"], answer: 1},
+  {q: "The opposite of 'fast' is:", options: ["slow","quick","speed","run"], answer: 0},
+  {q: "Choose the correct answer: The sun ___ in the east.", options: ["rise","rises","rising","rose"], answer: 1},
+  {q: "Complete: Yesterday, I ___ my homework.", options: ["do","did","does","done"], answer: 1},
+],
+
+civic_education: [
+  {q: "ما هي عاصمة الجزائر؟", options: ["وهران","الجزائر العاصمة","قسنطينة","عنابة"], answer: 1},
+  {q: "من رموز الدولة الوطنية:", options: ["البيت","العلم الوطني","المدرسة","المكتبة"], answer: 1},
+  {q: "النشيد الوطني يسمى:", options: ["قسما","موطني","السلام","الحلم"], answer: 0},
+  {q: "يعتبر الدستور:", options: ["قانون الأسرة","القانون الأعلى للدولة","قانون المرور","القانون التجاري"], answer: 1},
+  {q: "من واجبات المواطن:", options: ["الإهمال","دفع الضرائب","التخريب","العصيان"], answer: 1},
+  {q: "ما هو نظام الحكم في الجزائر؟", options: ["ملكي","جمهوري","إمبراطوري","فيدرالي"], answer: 1},
+  {q: "العيد الوطني للجزائر هو:", options: ["1 نوفمبر","5 جويلية","1 ماي","20 أوت"], answer: 1},
+  {q: "يُنتخب رئيس الجمهورية كل:", options: ["3 سنوات","4 سنوات","5 سنوات","6 سنوات"], answer: 2},
+  {q: "الهيئة المكلفة بسن القوانين هي:", options: ["الحكومة","البرلمان","المحكمة","البلدية"], answer: 1},
+  {q: "من حقوق الطفل:", options: ["التعليم","التشغيل المبكر","الإهمال","الحرمان"], answer: 0},
+  {q: "المواطنة تعني:", options: ["الانتماء للوطن مع الالتزام بحقوق وواجبات","السفر للخارج","الهجرة","الاغتراب"], answer: 0},
+  {q: "يتم انتخاب رئيس البلدية من طرف:", options: ["الشعب","المحكمة","الجيش","الحكومة"], answer: 0},
+  {q: "من مقومات الهوية الوطنية:", options: ["اللغة والدين والتاريخ","الاقتصاد فقط","الرياضة فقط","الملابس فقط"], answer: 0},
+  {q: "السيادة الوطنية تعني:", options: ["تبعية الدولة للخارج","حرية واستقلال الدولة","التخلي عن الحقوق","الهيمنة الأجنبية"], answer: 1},
+  {q: "الفصل بين السلطات يهدف إلى:", options: ["العدل ومنع الاستبداد","المنافسة فقط","التفريق بين الناس","زيادة الضرائب"], answer: 0},
+  {q: "الحرية تقف عند:", options: ["انعدام المسؤولية","حرية الآخرين","القانون فقط","الفوضى"], answer: 1},
+  {q: "يوم العلم في الجزائر هو:", options: ["1 نوفمبر","16 أفريل","5 جويلية","8 ماي"], answer: 1},
+  {q: "الهيئة المكلفة بحماية أمن المواطنين هي:", options: ["الشرطة","المستشفى","المدرسة","المكتبة"], answer: 0},
+  {q: "من الحقوق السياسية:", options: ["التعليم","العمل","الانتخاب والترشح","الصحة"], answer: 2},
+  {q: "رمز السيادة الوطنية هو:", options: ["العلم والنشيد الوطني","المدرسة","الشارع","المكتبة"], answer: 0},
+],
+  informatics: [
+  {q: "ما هو الجهاز الذي يُدخل البيانات إلى الحاسوب؟", options: ["الطابعة","الماوس","الشاشة","القرص الصلب"], answer: 1},
+  {q: "أي من هذه الأجهزة يُخزن البيانات بشكل دائم؟", options: ["RAM","ROM","المعالج","لوحة المفاتيح"], answer: 1},
+  {q: "البرمجيات هي:", options: ["الأجهزة المادية","الأوامر والبرامج التي تشغل الحاسوب","الشبكات","الإنترنت"], answer: 1},
+  {q: "أي من التالي يُعد نظام تشغيل؟", options: ["Word","Windows","Excel","PowerPoint"], answer: 1},
+  {q: "لغة البرمجة التي تُستخدم في صفحات الويب:", options: ["HTML","Python","Java","C++"], answer: 0},
+  {q: "ما هو عنوان البريد الإلكتروني الصحيح؟", options: ["user@@mail.com","user@mail.com","user#mail.com","user.mail"], answer: 1},
+  {q: "أي من التالي يُعتبر من برامج معالجة النصوص؟", options: ["Excel","PowerPoint","Word","Paint"], answer: 2},
+  {q: "اختصار CPU يعني:", options: ["Central Processing Unit","Computer Power Unit","Control Program Unit","Central Program Unit"], answer: 0},
+  {q: "البرمجيات الحرة هي:", options: ["مغلقة المصدر","يمكن تعديلها ومشاركتها بحرية","غير قابلة للاستخدام","مكلفة فقط"], answer: 1},
+  {q: "أي من الأجهزة التالية يُعد من وحدات الإخراج؟", options: ["لوحة المفاتيح","الماوس","الشاشة","الماسح الضوئي"], answer: 2},
+  {q: "الإنترنت هو:", options: ["مجموعة من الشبكات المتصلة عالميًا","برنامج حاسوب","نظام تشغيل","جهاز إلكتروني"], answer: 0},
+  {q: "اختصار RAM يعني:", options: ["Read And Memory","Random Access Memory","Rapid Access Memory","Read Access Module"], answer: 1},
+  {q: "أحد الأمثلة على لغات البرمجة:", options: ["HTML","Windows","Excel","PowerPoint"], answer: 0},
+  {q: "ما هي وحدة قياس سرعة المعالج؟", options: ["هرتز","بايت","وحدة","ميغاوات"], answer: 0},
+  {q: "برنامج يحمي الحاسوب من الفيروسات يسمى:", options: ["Antivirus","Word","Excel","PowerPoint"], answer: 0},
+  {q: "أي من التالي يُعد جهاز إدخال وإخراج معًا؟", options: ["الماوس","الشاشة","الماسح الضوئي","الطابعة",], answer: 2},
+  {q: "اختصار URL يشير إلى:", options: ["موقع الإنترنت","برنامج","لغة برمجة","جهاز"], answer: 0},
+  {q: "الملفات النصية تنتهي غالبًا بالامتداد:", options: [".txt",".exe",".jpg",".mp3"], answer: 0},
+  {q: "أي من التالي يُستخدم لإنشاء عروض تقديمية؟", options: ["Word","Excel","PowerPoint","Paint"], answer: 2},
+  {q: "وظيفة المعالج هي:", options: ["تخزين البيانات","معالجة وتنفيذ الأوامر","عرض الصور","طباعة النصوص"], answer: 1},
+],
+
+};
+
+let currentSubject = "";
+let currentQuestionIndex = 0;
+let score = 0;
+
+// تشغيل قراءة نص السؤال
+function speak(text) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel(); 
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'ar-SA'; 
+    speechSynthesis.speak(utterance);
+  }
+}
+
+function startQuiz(){
+  const subjectSelect = document.getElementById("subject");
+  currentSubject = subjectSelect.value;
+  if(!currentSubject){alert("اختر المادة أولا"); return;}
+  currentQuestionIndex = 0;
+  score = 0;
+  document.getElementById("quiz").style.display = "block";
+  document.getElementById("score").innerHTML = "";
+
+  document.getElementById("bgMusic").play(); 
+  showQuestion();
+}
+
+function checkAnswer(selected, btn){
+  let qData = questions[currentSubject][currentQuestionIndex];
+  const options = document.querySelectorAll(".option");
+  options.forEach((opt,i)=>{
+    opt.onclick = null;
+    if(i === qData.answer){
+      opt.classList.add("correct");
+      opt.innerHTML += " ✅";
+    }
+    if(i === selected && selected !== qData.answer){
+      opt.classList.add("wrong");
+      opt.innerHTML += " ❌";
+    }
+  });
+  if(selected === qData.answer){
+    score++;
+    document.getElementById("correctSound").play();
+  } else {
+    document.getElementById("wrongSound").play();
+  }
+}
+
+function showQuestion(){
+  let qData = questions[currentSubject][currentQuestionIndex];
+  document.getElementById("question").innerText = qData.q;
+  document.getElementById("progress").innerText =
+    `السؤال ${currentQuestionIndex+1} من ${questions[currentSubject].length}`;
+  
+  // قراءة السؤال صوتياً
+  speak(qData.q);
+
+  const optionsDiv = document.getElementById("options");
+  optionsDiv.innerHTML = "";
+  qData.options.forEach((opt,i)=>{
+    const btn = document.createElement("div");
+    btn.className = "option";
+    btn.innerHTML = opt;
+    btn.onclick = ()=> checkAnswer(i, btn);
+    optionsDiv.appendChild(btn);
+  });
+}
+
+function nextQuestion(){
+  currentQuestionIndex++;
+  if(currentQuestionIndex < questions[currentSubject].length){
+    showQuestion();
+  }else{
+    document.getElementById("question").innerText = "انتهى الاختبار";
+    document.getElementById("options").innerHTML = "";
+    document.getElementById("progress").innerText = "";
+    document.getElementById("score").innerText =
+      `نتيجتك: ${score} من ${questions[currentSubject].length}`;
+  }
+}
+
+// 🎵 تحكم في الصوت
+function increaseVolume(){
+  let music = document.getElementById("bgMusic");
+  if(music.volume < 1) music.volume = Math.min(1, music.volume + 0.1);
+}
+
+function decreaseVolume(){
+  let music = document.getElementById("bgMusic");
+  if(music.volume > 0) music.volume = Math.max(0, music.volume - 0.1);
+}
+
+function toggleMute(){
+  let music = document.getElementById("bgMusic");
+  music.muted = !music.muted;
+}
+</script>
+</body>
+</html>
+
+
